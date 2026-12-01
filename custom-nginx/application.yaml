@@ -1,0 +1,57 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: custom-nginx
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/argoproj/argocd-example-apps.git
+    targetRevision: 8088f4c0d970abb09e250248cc97e35623447cb5
+    path: kustomize-guestbook
+    kustomize:
+      images:
+        - gcr.io/google-samples/gb-frontend=local/custom-nginx:local
+      patches:
+        - target:
+            kind: Deployment
+            name: guestbook-ui
+          patch: |-
+            apiVersion: apps/v1
+            kind: Deployment
+            metadata:
+              name: guestbook-ui
+            spec:
+              template:
+                spec:
+                  containers:
+                    - name: guestbook-ui
+                      imagePullPolicy: Never
+                      resources:
+                        requests:
+                          cpu: 25m
+                          memory: 32Mi
+                        limits:
+                          cpu: 250m
+                          memory: 64Mi
+                      readinessProbe:
+                        httpGet:
+                          path: /
+                          port: 80
+                        initialDelaySeconds: 2
+                        periodSeconds: 5
+                      livenessProbe:
+                        httpGet:
+                          path: /
+                          port: 80
+                        initialDelaySeconds: 5
+                        periodSeconds: 10
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: custom-nginx
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
