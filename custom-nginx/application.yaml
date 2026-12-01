@@ -11,7 +11,7 @@ spec:
     path: kustomize-guestbook
     kustomize:
       images:
-        - gcr.io/google-samples/gb-frontend=local/custom-nginx:local
+        - gcr.io/google-samples/gb-frontend=local/custom-nginx:v2
       patches:
         - target:
             kind: Deployment
